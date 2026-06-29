@@ -202,6 +202,76 @@ if archivo is not None:
             use_container_width=True
         )
 
+        # ==========================================
+        # VALORES DUPLICADOS
+        # ==========================================
+
+        st.subheader("🔄 Valores Duplicados")
+
+        duplicados = df.duplicated().sum()
+
+        st.metric(
+            "Total de Registros Duplicados",
+            duplicados
+        )
+
+        if duplicados > 0:
+
+            st.write("### Registros Duplicados Encontrados")
+
+            st.dataframe(
+                df[df.duplicated()],
+                use_container_width=True,
+                height=300
+            )
+
+        else:
+
+            st.success(
+                "✅ No se encontraron registros duplicados."
+            )
+
+        st.subheader("📌 Valores Atípicos")
+
+variables_numericas = df.select_dtypes(
+        include=["int64", "float64"]
+).columns
+
+for col in variables_numericas:
+
+    Q1 = df[col].quantile(0.25)
+    Q3 = df[col].quantile(0.75)
+    IQR = Q3 - Q1
+
+    limite_inferior = Q1 - 1.5 * IQR
+    limite_superior = Q3 + 1.5 * IQR
+
+    outliers = df[
+        (df[col] < limite_inferior) |
+        (df[col] > limite_superior)
+    ]
+
+    st.write(f"### Variable: {col}")
+
+    st.metric(
+        "Cantidad de Valores Atípicos",
+        len(outliers)
+    )
+
+    if len(outliers) > 0:
+
+        st.dataframe(
+            outliers,
+            use_container_width=True,
+            height=300
+        )
+
+    else:
+
+        st.success(
+            "✅ No se encontraron valores atípicos."
+        )   
+
         st.subheader("Estadísticas Descriptivas")
 
         st.dataframe(
@@ -209,13 +279,13 @@ if archivo is not None:
             use_container_width=True
         )
 
-    # ==========================================
-    # VISUALIZACIONES
-    # ==========================================
+     # ==========================================
+     # VISUALIZACIONES
+     # ==========================================
 
     with tab4:
 
-     st.header("📊 Visualizaciones")
+        st.header("📊 Visualizaciones")
 
     variable = st.selectbox(
         "Seleccione una variable para analizar",
@@ -291,7 +361,6 @@ if archivo is not None:
             fig2,
             use_container_width=True
         )
-
     # ==========================================
     # SWEETVIZ
     # ==========================================
@@ -382,3 +451,23 @@ if archivo is not None:
             """
         )
 
+    df = pd.read_csv(
+    archivo,
+    sep=";",
+    encoding="utf-8"
+)
+
+# ==========================================
+# LIMPIEZA DE DATOS
+# ==========================================
+
+df_limpio = df.dropna().drop_duplicates()
+
+# Guardar automáticamente en la carpeta del proyecto
+
+df_limpio.to_csv(
+    "Base_Limpia_Discapacidad_2023.csv",
+    index=False,
+    sep=";",
+    encoding="utf-8"
+)
